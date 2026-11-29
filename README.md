@@ -81,6 +81,21 @@ draft is built. Sender name / WhatsApp are configurable
 Acme Dental 100/100 (A) and Joe Plumbing 60/100 (B) drafted, the
 no-consent row refused.
 
+Day 10 (2026-11-29): social drafting — `draft_post` drafts a
+LinkedIn, X or Facebook post from a topic and saves it as a JSON draft
+in `~/.muse-top/posts/` (tune with `MUSE_TOP_POSTS_DIR`) — never posts;
+`list_posts` lists saved post drafts, newest first, and `/posts` shows
+them in the chat. Platform rules reused from the NZ AI Social
+Scheduler: X <= 280 chars (2 hashtags), LinkedIn <= 3000 (5),
+Facebook <= 2000 (3); "twitter" is accepted as an alias for X. The
+text is built from deterministic templates personalised with the topic
+(5 tones: professional, friendly, bold, educational, funny), with an
+optional link and hashtags — supplied or derived from the topic words
+(including 2-letter acronyms like AI/SEO) — and a long X post is
+trimmed at a word boundary so it always fits. Live smoke test:
+LinkedIn draft 643/3000 chars and X draft 195/280 chars saved and
+listed, unknown platform refused with no file created.
+
 ## Quick start
 
 ```bash
@@ -167,6 +182,15 @@ you ──▶ CLI (muse_top/cli.py) ──▶ Agent (muse_top/agent.py)
   no-consent prospects are DO-NOT-CONTACT — no draft is built.
   Sender name / WhatsApp via `MUSE_TOP_SENDER_NAME` /
   `MUSE_TOP_WHATSAPP`.
+- **Social drafting** (`muse_top/social.py`): `draft_post` drafts a
+  LinkedIn, X or Facebook post from a topic and saves it as a JSON
+  draft in `~/.muse-top/posts/` (tune with `MUSE_TOP_POSTS_DIR`);
+  `list_posts` lists them newest first. Never posts — there is no
+  posting code anywhere; a draft stays a draft until a human posts it
+  by hand. Platform rules (X 280 / LinkedIn 3000 / Facebook 2000
+  chars, hashtag caps 2/5/3) reused from the NZ AI Social Scheduler;
+  text is template-built from the topic, tone and optional link /
+  hashtags, labelled not-AI-written.
 - **Config** (`muse_top/config.py`): everything from environment variables.
   Never put an API key in code.
 
@@ -179,6 +203,7 @@ you ──▶ CLI (muse_top/cli.py) ──▶ Agent (muse_top/agent.py)
 | `/memory` | list remembered facts     |
 | `/history`| show recent conversation  |
 | `/drafts` | list saved email drafts   |
+| `/posts`  | list saved social post drafts |
 | `/tasks`  | list scheduled tasks      |
 | `/exit`   | quit                      |
 

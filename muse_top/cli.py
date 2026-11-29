@@ -12,6 +12,7 @@ HELP = """Commands:
   /memory   list remembered facts
   /history  show the recent conversation
   /drafts   list saved email drafts
+  /posts    list saved social post drafts
   /tasks    list scheduled tasks
   /exit     quit
 Just type a message to chat with the agent.
@@ -59,6 +60,9 @@ def main(argv: list[str] | None = None) -> int:
             continue
         if user_input == "/drafts":
             print(agent.registry.call("list_drafts"))
+            continue
+        if user_input == "/posts":
+            print(agent.registry.call("list_posts"))
             continue
         if user_input == "/tasks":
             print(agent.registry.call("list_tasks"))

@@ -28,6 +28,9 @@ class Config:
     drafts_dir: Path = field(
         default_factory=lambda: Path.home() / ".muse-top" / "drafts"
     )
+    posts_dir: Path = field(
+        default_factory=lambda: Path.home() / ".muse-top" / "posts"
+    )
     schedule_path: Path = field(
         default_factory=lambda: Path.home() / ".muse-top" / "schedule.json"
     )
@@ -58,6 +61,9 @@ class Config:
             file_max_bytes=int(os.environ.get("MUSE_TOP_FILE_MAX_BYTES", "64000")),
             drafts_dir=Path(
                 os.environ.get("MUSE_TOP_DRAFTS_DIR") or (data_dir / "drafts")
+            ),
+            posts_dir=Path(
+                os.environ.get("MUSE_TOP_POSTS_DIR") or (data_dir / "posts")
             ),
             schedule_path=Path(
                 os.environ.get("MUSE_TOP_SCHEDULE_PATH")

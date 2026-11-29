@@ -20,6 +20,7 @@ from .leads import score_leads_file
 from .outreach import draft_outreach_file
 from .schedule import Scheduler
 from .seo import audit_seo_url
+from .social import draft_post, list_posts
 from .web import fetch_url
 
 
@@ -219,6 +220,32 @@ def build_default_registry(memory, config=None) -> ToolRegistry:
             sender_name=sender_name, whatsapp=whatsapp,
             max_bytes=max_bytes, max_rows=max_rows,
         )
+
+    @registry.tool(
+        "draft_post",
+        "Draft a LinkedIn / X / Facebook post from a topic and save it as a draft — never posts. Args: topic, platform (linkedin, x or facebook), tone (optional: professional, friendly, bold, educational, funny), link (optional), hashtags (optional, comma-separated).",
+    )
+    def _draft_post(
+        topic: str,
+        platform: str,
+        tone: str = "professional",
+        link: str = "",
+        hashtags=None,
+    ) -> str:
+        posts_dir = getattr(config, "posts_dir", None) if config else None
+        if posts_dir is None:
+            posts_dir = Path.home() / ".muse-top" / "posts"
+        return draft_post(
+            topic, platform, tone=tone, link=link, hashtags=hashtags,
+            posts_dir=posts_dir,
+        )
+
+    @registry.tool("list_posts", "List saved social post drafts (newest first).")
+    def _list_posts() -> str:
+        posts_dir = getattr(config, "posts_dir", None) if config else None
+        if posts_dir is None:
+            posts_dir = Path.home() / ".muse-top" / "posts"
+        return list_posts(posts_dir)
 
     return registry
 
