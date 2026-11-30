@@ -14,8 +14,10 @@ from pathlib import Path
 from typing import Callable
 
 
+from .briefing import build_briefing
 from .email_draft import create_draft, list_drafts
 from .files import read_file, write_file
+from .history import History
 from .leads import score_leads_file
 from .outreach import draft_outreach_file
 from .schedule import Scheduler
@@ -77,7 +79,7 @@ class ToolRegistry:
         return str(result)
 
 
-def build_default_registry(memory, config=None) -> ToolRegistry:
+def build_default_registry(memory, config=None, history=None) -> ToolRegistry:
     """Registry with the Day-1 built-in tools."""
     registry = ToolRegistry()
 
@@ -246,6 +248,36 @@ def build_default_registry(memory, config=None) -> ToolRegistry:
         if posts_dir is None:
             posts_dir = Path.home() / ".muse-top" / "posts"
         return list_posts(posts_dir)
+
+    @registry.tool(
+        "daily_briefing",
+        "Summarise the day: overdue and due-today tasks, tasks done today, "
+        "what is coming up, remembered facts, recent conversation, and "
+        "drafts waiting for review. Read-only — runs nothing.",
+    )
+    def _daily_briefing() -> str:
+        schedule_path = getattr(config, "schedule_path", None) if config else None
+        if schedule_path is None:
+            schedule_path = Path.home() / ".muse-top" / "schedule.json"
+        drafts_dir = getattr(config, "drafts_dir", None) if config else None
+        if drafts_dir is None:
+            drafts_dir = Path.home() / ".muse-top" / "drafts"
+        posts_dir = getattr(config, "posts_dir", None) if config else None
+        if posts_dir is None:
+            posts_dir = Path.home() / ".muse-top" / "posts"
+        hist = history
+        if hist is None:
+            hist = History(
+                config.history_path if config else Path.home() / ".muse-top" / "history.json",
+                getattr(config, "max_history_turns", 10) if config else 10,
+            )
+        return build_briefing(
+            memory,
+            Scheduler(schedule_path),
+            hist,
+            drafts_dir,
+            posts_dir,
+        )
 
     return registry
 

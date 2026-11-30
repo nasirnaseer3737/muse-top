@@ -15,7 +15,7 @@ One item per day, in order. Small, focused, working. Mark each done with its dat
 - [x] 2026-11-27 — Day 8: SEO tools — `audit_seo` tool audits a URL's on-page SEO (title, meta, H1, headings, alt, canonical, OG/Twitter, JSON-LD, content, links, readability, keyword) into a 0-100 score + grade A-F with rule-based fixes, reusing the NZ AI SEO Auditor logic.
 - [x] 2026-11-28 — Day 9: Outreach tools — `draft_outreach` tool drafts a personalised outreach email from a prospect row in a leads CSV (by row number or email), 3 subject options, saved as a draft via `draft_email` — never sends. Follows the standing outreach rules (no call CTA — reply or WhatsApp wa.me/923339845505; experience line 15+ yrs / 50+ sites / 30 in last 12 months; problem + web/local SEO/AI solution; no prices) and the TCPA consent gate (no-consent = DO-NOT-CONTACT, no draft).
 - [x] 2026-11-29 — Day 10: Social tools — `draft_post` tool drafts a LinkedIn/X/Facebook post from a topic (platform limits enforced: X 280 / LinkedIn 3000 / Facebook 2000 chars, hashtag caps 2/5/3, reusing the NZ AI Social Scheduler rules) and saves it as a JSON draft in `~/.muse-top/posts/` — never posts. `list_posts` lists saved post drafts, `/posts` in the CLI. Template-built, labelled not-AI-written.
-- [ ] Daily briefing: one command that summarises memory + due tasks + today's schedule.
+- [x] 2026-11-30 — Day 11: Daily briefing — `daily_briefing` tool + `python -m muse_top briefing` + `/briefing` CLI command summarises overdue/due-today/done-today tasks, coming-up tasks, remembered facts, recent conversation and drafts waiting for review. Read-only — runs nothing, sends nothing.
 
 ## Milestone 3 — Hardening
 - [ ] Approval gate: tools marked "needs approval" ask before running.

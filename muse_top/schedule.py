@@ -197,6 +197,23 @@ class Scheduler:
                 due.append(task)
         return due
 
+    def completed_today(self, now: datetime | None = None) -> list[dict]:
+        """Tasks marked done today (by ``last_run`` date), soonest first."""
+        now = now or datetime.now()
+        today = now.date()
+        done = []
+        for task in self._tasks:
+            if task["status"] != "done":
+                continue
+            last_run = task.get("last_run")
+            if not isinstance(last_run, str):
+                continue
+            ran = parse_when(last_run)
+            if ran is not None and ran.date() == today:
+                done.append(task)
+        done.sort(key=lambda t: t.get("last_run", ""))
+        return done
+
     def cancel(self, task_id: str) -> str:
         """Cancel a pending task. Returns a confirmation or error text."""
         for task in self._tasks:

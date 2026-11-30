@@ -25,6 +25,7 @@ class TestToolRegistry(unittest.TestCase):
             [
                 "audit_seo",
                 "cancel_task",
+                "daily_briefing",
                 "draft_email",
                 "draft_outreach",
                 "draft_post",

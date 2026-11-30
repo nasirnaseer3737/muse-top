@@ -14,6 +14,7 @@ HELP = """Commands:
   /drafts   list saved email drafts
   /posts    list saved social post drafts
   /tasks    list scheduled tasks
+  /briefing show today's daily briefing
   /exit     quit
 Just type a message to chat with the agent.
 """
@@ -28,6 +29,12 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         print("Usage: python -m muse_top run --once")
         print("(A looping scheduler mode is not implemented yet.)")
+        return 2
+    if argv and argv[0] == "briefing":
+        if len(argv) == 1:
+            print(agent.daily_briefing())
+            return 0
+        print("Usage: python -m muse_top briefing")
         return 2
     mode = "Gemini API" if config.has_api_key else "MOCK MODE (no NZ_GEMINI_API_KEY set)"
     print(f"Muse Top v0.1.0 — running in {mode}. Type /help for commands, /exit to quit.")
@@ -66,6 +73,9 @@ def main(argv: list[str] | None = None) -> int:
             continue
         if user_input == "/tasks":
             print(agent.registry.call("list_tasks"))
+            continue
+        if user_input == "/briefing":
+            print(agent.daily_briefing())
             continue
         print(agent.chat(user_input))
     return 0

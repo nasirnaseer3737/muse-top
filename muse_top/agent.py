@@ -10,6 +10,7 @@ One turn:
 """
 from __future__ import annotations
 
+from .briefing import build_briefing
 from .config import Config
 from .history import History
 from .llm import GeminiClient
@@ -47,14 +48,16 @@ class Agent:
     ) -> None:
         self.config = config or Config.from_env()
         self.memory = memory or Memory(self.config.memory_path)
-        self.registry = registry or build_default_registry(self.memory, self.config)
+        # Last N turns, loaded from disk so the conversation survives restarts.
+        self.history = history or History(self.config.history_path, self.config.max_history_turns)
+        self.registry = registry or build_default_registry(
+            self.memory, self.config, self.history
+        )
         self.llm = llm or GeminiClient(
             api_key=self.config.api_key,
             model=self.config.model,
             timeout_seconds=self.config.llm_timeout_seconds,
         )
-        # Last N turns, loaded from disk so the conversation survives restarts.
-        self.history = history or History(self.config.history_path, self.config.max_history_turns)
 
     def _build_prompt(self, user_message: str) -> str:
         history_text = self.history.render()
@@ -100,6 +103,21 @@ class Agent:
         self.history.append("User", message)
         self.history.append("Assistant", reply)
         return reply
+
+    def daily_briefing(self, now=None) -> str:
+        """One summary of the day: tasks, memory, recent chat, drafts.
+
+        Read-only — it never runs a task or changes anything.
+        """
+        scheduler = Scheduler(self.config.schedule_path)
+        return build_briefing(
+            self.memory,
+            scheduler,
+            self.history,
+            self.config.drafts_dir,
+            self.config.posts_dir,
+            now=now,
+        )
 
     def run_due_tasks(self, now=None) -> str:
         """Run every scheduled task whose time has come.

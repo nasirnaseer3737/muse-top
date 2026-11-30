@@ -96,6 +96,17 @@ trimmed at a word boundary so it always fits. Live smoke test:
 LinkedIn draft 643/3000 chars and X draft 195/280 chars saved and
 listed, unknown platform refused with no file created.
 
+Day 11 (2026-11-30): daily briefing — `daily_briefing` summarises
+the day in one place: overdue tasks, tasks due later today, tasks
+already done today, the next few coming up, remembered facts, the
+last few things said in the conversation, and how many email/social
+drafts are waiting for a human to review. It is read-only — it never
+runs a task, sends anything, or changes a file. Available as the
+`daily_briefing` tool, the `/briefing` chat command, and
+`python -m muse_top briefing`. Live smoke test: 1 overdue, 1 due
+today, 1 coming up, 2 facts, 1 recent message, 1 email + 1 post
+draft all shown correctly.
+
 ## Quick start
 
 ```bash
@@ -191,6 +202,13 @@ you ──▶ CLI (muse_top/cli.py) ──▶ Agent (muse_top/agent.py)
   chars, hashtag caps 2/5/3) reused from the NZ AI Social Scheduler;
   text is template-built from the topic, tone and optional link /
   hashtags, labelled not-AI-written.
+- **Daily briefing** (`muse_top/briefing.py`): `daily_briefing`
+  summarises the day — overdue tasks, tasks due later today, tasks
+  already done today, the next few coming up, remembered facts, the
+  last few user messages, and how many email/social drafts are
+  waiting for review. Read-only: it never runs a task, sends
+  anything, or changes a file. `python -m muse_top briefing` or
+  `/briefing` in the chat; the agent can also call it as a tool.
 - **Config** (`muse_top/config.py`): everything from environment variables.
   Never put an API key in code.
 
@@ -205,6 +223,7 @@ you ──▶ CLI (muse_top/cli.py) ──▶ Agent (muse_top/agent.py)
 | `/drafts` | list saved email drafts   |
 | `/posts`  | list saved social post drafts |
 | `/tasks`  | list scheduled tasks      |
+| `/briefing`| show today's daily briefing |
 | `/exit`   | quit                      |
 
 ## Tests
