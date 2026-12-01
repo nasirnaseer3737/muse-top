@@ -6,6 +6,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from muse_top.approval import auto_approver
 from muse_top.config import Config
 from muse_top.files import (
     DEFAULT_FILE_MAX_BYTES,
@@ -119,7 +120,8 @@ class TestFileToolsInRegistry(unittest.TestCase):
         self.workspace.mkdir()
         config = Config(workspace_dir=self.workspace)
         memory = Memory(Path(self.tmp.name) / "memory.json")
-        self.registry = build_default_registry(memory, config)
+        # write_file is gated; the gate itself is tested in test_approval.py.
+        self.registry = build_default_registry(memory, config, approver=auto_approver)
 
     def tearDown(self):
         self.tmp.cleanup()

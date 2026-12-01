@@ -4,6 +4,7 @@ from __future__ import annotations
 import sys
 
 from .agent import Agent
+from .approval import auto_approver, console_approver
 from .config import Config
 
 HELP = """Commands:
@@ -21,8 +22,20 @@ Just type a message to chat with the agent.
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(argv or [])
+    # --yes / -y: auto-approve gated tools (write_file, remember_fact,
+    # schedule, cancel_task). Without it the agent asks on the console
+    # before running one; MUSE_TOP_AUTO_APPROVE=1 does the same.
+    auto_yes = False
+    for flag in ("--yes", "-y"):
+        while flag in argv:
+            argv.remove(flag)
+            auto_yes = True
     config = Config.from_env()
-    agent = Agent(config=config)
+    approver = (
+        auto_approver if (auto_yes or config.auto_approve) else console_approver
+    )
+    agent = Agent(config=config, approver=approver)
     if argv and argv[0] == "run":
         if argv[1:] == ["--once"]:
             print(agent.run_due_tasks())

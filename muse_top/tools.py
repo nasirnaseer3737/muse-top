@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Callable
 
 
+from .approval import Approver
 from .briefing import build_briefing
 from .email_draft import create_draft, list_drafts
 from .files import read_file, write_file
@@ -31,23 +32,47 @@ class Tool:
     name: str
     description: str
     func: Callable[..., str]
+    # True when the tool changes persistent state (files, memory, future
+    # work). The registry asks the approver before running such a tool.
+    needs_approval: bool = False
 
 
 class ToolRegistry:
-    def __init__(self) -> None:
+    def __init__(self, approver: Approver | None = None) -> None:
         self._tools: dict[str, Tool] = {}
+        # None = deny every gated call (safe default). Set one with
+        # set_approver() or pass it to build_default_registry().
+        self._approver = approver
 
-    def tool(self, name: str, description: str):
+    def set_approver(self, approver: Approver | None) -> None:
+        """Set (or clear, with None) the approver for gated tools."""
+        self._approver = approver
+
+    def tool(self, name: str, description: str, needs_approval: bool = False):
         """Decorator to register a function as a tool."""
 
         def decorator(func: Callable[..., str]) -> Callable[..., str]:
-            self._tools[name] = Tool(name=name, description=description, func=func)
+            self._tools[name] = Tool(
+                name=name,
+                description=description,
+                func=func,
+                needs_approval=needs_approval,
+            )
             return func
 
         return decorator
 
-    def register(self, name: str, description: str, func: Callable[..., str]) -> None:
-        self._tools[name] = Tool(name=name, description=description, func=func)
+    def register(
+        self,
+        name: str,
+        description: str,
+        func: Callable[..., str],
+        needs_approval: bool = False,
+    ) -> None:
+        self._tools[name] = Tool(
+            name=name, description=description, func=func,
+            needs_approval=needs_approval,
+        )
 
     def get(self, name: str) -> Tool | None:
         return self._tools.get(name)
@@ -56,22 +81,44 @@ class ToolRegistry:
         return sorted(self._tools)
 
     def describe(self) -> str:
-        """Tool list formatted for inclusion in an LLM prompt."""
+        """Tool list formatted for inclusion in an LLM prompt.
+
+        Gated tools are marked "(needs approval)" so the LLM — and the
+        human reading the list — knows they ask before running.
+        """
         if not self._tools:
             return "No tools available."
         lines = []
         for name in self.names():
             tool = self._tools[name]
-            lines.append(f"- {tool.name}: {tool.description}")
+            suffix = " (needs approval)" if tool.needs_approval else ""
+            lines.append(f"- {tool.name}: {tool.description}{suffix}")
         return "\n".join(lines)
 
+    def _is_approved(self, name: str, args: dict) -> bool:
+        """Ask the approver; no approver, or a failing one, means denied."""
+        if self._approver is None:
+            return False
+        try:
+            return bool(self._approver(name, args))
+        except Exception:  # noqa: BLE001 — a broken approver must never let a gated tool through
+            return False
+
     def call(self, name: str, args: dict | None = None) -> str:
-        """Execute a tool by name. Unknown tools and errors return text, never raise."""
+        """Execute a tool by name. Unknown tools and errors return text, never raise.
+
+        A tool marked needs_approval only runs when the approver says
+        yes; otherwise it returns a "needs approval" message and the
+        tool function is never called.
+        """
         tool = self._tools.get(name)
         if tool is None:
             return f"Error: no tool named '{name}'."
+        args = args or {}
+        if tool.needs_approval and not self._is_approved(name, args):
+            return f"Tool '{name}' needs approval — not run."
         try:
-            result = tool.func(**(args or {}))
+            result = tool.func(**args)
         except TypeError as exc:
             return f"Error calling '{name}': bad arguments ({exc})."
         except Exception as exc:  # noqa: BLE001 — tools must never crash the agent
@@ -79,9 +126,20 @@ class ToolRegistry:
         return str(result)
 
 
-def build_default_registry(memory, config=None, history=None) -> ToolRegistry:
-    """Registry with the Day-1 built-in tools."""
-    registry = ToolRegistry()
+def build_default_registry(
+    memory, config=None, history=None, approver: Approver | None = None
+) -> ToolRegistry:
+    """Registry with the Day-1 built-in tools.
+
+    Tools that change persistent state are marked needs_approval:
+    ``remember_fact`` (memory), ``write_file`` (files), ``schedule``
+    and ``cancel_task`` (future work). Draft tools (``draft_email``,
+    ``draft_outreach``, ``draft_post``) stay ungated on purpose — they
+    only create reviewable drafts and never send or post anything.
+    With no approver, a gated tool is denied (safe default); pass an
+    approver (or ``auto_approver``) to allow them.
+    """
+    registry = ToolRegistry(approver=approver)
 
     @registry.tool("get_current_time", "Returns the current date and time.")
     def _get_current_time() -> str:
@@ -96,7 +154,11 @@ def build_default_registry(memory, config=None, history=None) -> ToolRegistry:
         max_bytes = getattr(config, "web_max_bytes", 512_000) if config else 512_000
         return fetch_url(url, timeout_seconds=timeout, max_bytes=max_bytes)
 
-    @registry.tool("remember_fact", "Remember a fact. Args: key, value.")
+    @registry.tool(
+        "remember_fact",
+        "Remember a fact. Args: key, value.",
+        needs_approval=True,
+    )
     def _remember_fact(key: str, value: str) -> str:
         memory.remember(key, value)
         return f"Remembered: {key} = {value}"
@@ -122,6 +184,7 @@ def build_default_registry(memory, config=None, history=None) -> ToolRegistry:
     @registry.tool(
         "write_file",
         "Write text to a file inside the agent workspace (creates folders). Args: path (relative to the workspace), content.",
+        needs_approval=True,
     )
     def _write_file(path: str, content: str) -> str:
         workspace = getattr(config, "workspace_dir", None) if config else None
@@ -151,6 +214,7 @@ def build_default_registry(memory, config=None, history=None) -> ToolRegistry:
     @registry.tool(
         "schedule",
         "Schedule a task for the agent to run later. Args: task, when (e.g. 'tomorrow 14:00', 'in 30 minutes', '2026-11-26 14:00').",
+        needs_approval=True,
     )
     def _schedule(task: str, when: str) -> str:
         schedule_path = getattr(config, "schedule_path", None) if config else None
@@ -165,7 +229,9 @@ def build_default_registry(memory, config=None, history=None) -> ToolRegistry:
             schedule_path = Path.home() / ".muse-top" / "schedule.json"
         return Scheduler(schedule_path).render_list()
 
-    @registry.tool("cancel_task", "Cancel a scheduled task. Args: id.")
+    @registry.tool(
+        "cancel_task", "Cancel a scheduled task. Args: id.", needs_approval=True
+    )
     def _cancel_task(id: str) -> str:
         schedule_path = getattr(config, "schedule_path", None) if config else None
         if schedule_path is None:

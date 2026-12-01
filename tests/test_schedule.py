@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from muse_top.agent import Agent
+from muse_top.approval import auto_approver
 from muse_top.config import Config
 from muse_top.memory import Memory
 from muse_top.schedule import Scheduler, parse_when
@@ -125,7 +126,7 @@ class TestRunDueTasks(unittest.TestCase):
             schedule_path=Path(self.tmp.name) / "data" / "schedule.json",
         )
         self.memory = Memory(self.config.memory_path)
-        self.registry = build_default_registry(self.memory, self.config)
+        self.registry = build_default_registry(self.memory, self.config, approver=auto_approver)
         self.agent = Agent(
             config=self.config,
             llm=FakeLLM(["Task done — called Ali."]),
@@ -163,7 +164,7 @@ class TestScheduleTools(unittest.TestCase):
             schedule_path=Path(self.tmp.name) / "data" / "schedule.json",
         )
         self.memory = Memory(self.config.memory_path)
-        self.registry = build_default_registry(self.memory, self.config)
+        self.registry = build_default_registry(self.memory, self.config, approver=auto_approver)
 
     def tearDown(self):
         self.tmp.cleanup()

@@ -37,6 +37,8 @@ class Config:
     lead_max_rows: int = 500
     sender_name: str = "Nasir Naseer"
     sender_whatsapp: str = "923339845505"
+    # When True, gated tools run without asking (same as `muse_top --yes`).
+    auto_approve: bool = False
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -74,6 +76,8 @@ class Config:
             or "Nasir Naseer",
             sender_whatsapp=os.environ.get("MUSE_TOP_WHATSAPP", "923339845505").strip()
             or "923339845505",
+            auto_approve=os.environ.get("MUSE_TOP_AUTO_APPROVE", "").strip().lower()
+            in ("1", "true", "yes"),
         )
 
     @property

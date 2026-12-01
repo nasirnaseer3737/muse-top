@@ -10,6 +10,7 @@ One turn:
 """
 from __future__ import annotations
 
+from .approval import Approver, auto_approver
 from .briefing import build_briefing
 from .config import Config
 from .history import History
@@ -45,14 +46,22 @@ class Agent:
         memory: Memory | None = None,
         registry: ToolRegistry | None = None,
         history: History | None = None,
+        approver: Approver | None = None,
     ) -> None:
         self.config = config or Config.from_env()
         self.memory = memory or Memory(self.config.memory_path)
         # Last N turns, loaded from disk so the conversation survives restarts.
         self.history = history or History(self.config.history_path, self.config.max_history_turns)
-        self.registry = registry or build_default_registry(
-            self.memory, self.config, self.history
-        )
+        if registry is None:
+            # No explicit approver: auto-approve only when the config
+            # says so (MUSE_TOP_AUTO_APPROVE / --yes); otherwise the
+            # registry denies gated tools until one is set.
+            if approver is None and self.config.auto_approve:
+                approver = auto_approver
+            registry = build_default_registry(
+                self.memory, self.config, self.history, approver=approver
+            )
+        self.registry = registry
         self.llm = llm or GeminiClient(
             api_key=self.config.api_key,
             model=self.config.model,

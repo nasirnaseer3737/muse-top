@@ -107,6 +107,22 @@ runs a task, sends anything, or changes a file. Available as the
 today, 1 coming up, 2 facts, 1 recent message, 1 email + 1 post
 draft all shown correctly.
 
+Day 12 (2026-12-01): approval gate — tools that change persistent
+state (`remember_fact`, `write_file`, `schedule`, `cancel_task`) are
+marked "needs approval" and the registry asks an approver before
+running one; with no approver the call is denied and the tool never
+runs. In the chat the agent asks on the console (`y` to allow, anything
+else denies, Ctrl-D denies); `python -m muse_top --yes` (or
+`MUSE_TOP_AUTO_APPROVE=1`) auto-approves, for scripted runs like
+`run --once`. A failing approver denies too — a broken approver never
+lets a gated tool through. Draft tools (`draft_email`,
+`draft_outreach`, `draft_post`) stay ungated on purpose: they only
+create reviewable drafts and never send or post. Gated tools are
+marked "(needs approval)" in `/tools` and in the prompt the LLM sees.
+Live smoke test: gated `write_file` blocked with no approver (no file
+created), ran with the auto-approver, and was denied by a console
+`n` answer.
+
 ## Quick start
 
 ```bash
@@ -143,6 +159,14 @@ you ──▶ CLI (muse_top/cli.py) ──▶ Agent (muse_top/agent.py)
 - **Tools** (`muse_top/tools.py`): a registry. Each tool has a name,
   description and a Python function. New tools are one `@registry.tool(...)`
   away — see the built-ins (`get_current_time`, `remember_fact`, `recall_fact`).
+- **Approval gate** (`muse_top/approval.py`): tools that change
+  persistent state (`remember_fact`, `write_file`, `schedule`,
+  `cancel_task`) are marked `needs_approval` and only run when an
+  approver says yes. In the chat the agent asks on the console;
+  `--yes` (or `MUSE_TOP_AUTO_APPROVE=1`) auto-approves for scripted
+  runs. With no approver a gated tool is denied and never runs; a
+  failing approver denies too. Draft tools stay ungated — they only
+  create reviewable drafts and never send or post.
 - **Web fetch** (`muse_top/web.py`): `web_fetch` downloads a page and
   returns its title + readable text — http(s) only, 15s timeout, 512 KB
   cap (tune with `MUSE_TOP_WEB_TIMEOUT` / `MUSE_TOP_WEB_MAX_BYTES`).

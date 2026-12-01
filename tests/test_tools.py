@@ -6,6 +6,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from muse_top.approval import auto_approver
 from muse_top.memory import Memory
 from muse_top.tools import ToolRegistry, build_default_registry, parse_tool_call
 
@@ -14,7 +15,9 @@ class TestToolRegistry(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.memory = Memory(Path(self.tmp.name) / "memory.json")
-        self.registry = build_default_registry(self.memory)
+        # Gated tools (remember_fact, ...) need an approver; the gate
+        # itself is tested in test_approval.py.
+        self.registry = build_default_registry(self.memory, approver=auto_approver)
 
     def tearDown(self):
         self.tmp.cleanup()

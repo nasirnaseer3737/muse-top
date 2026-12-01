@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from muse_top.agent import Agent
+from muse_top.approval import auto_approver
 from muse_top.config import Config
 from muse_top.memory import Memory
 from muse_top.tools import build_default_registry
@@ -27,7 +28,8 @@ class FakeLLM:
 def make_agent(replies, tmpdir):
     config = Config(api_key="", data_dir=Path(tmpdir) / "data")
     memory = Memory(config.memory_path)
-    registry = build_default_registry(memory)
+    # remember_fact is gated; the gate itself is tested in test_approval.py.
+    registry = build_default_registry(memory, approver=auto_approver)
     return Agent(config=config, llm=FakeLLM(replies), memory=memory, registry=registry)
 
 

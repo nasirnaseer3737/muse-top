@@ -18,7 +18,7 @@ One item per day, in order. Small, focused, working. Mark each done with its dat
 - [x] 2026-11-30 — Day 11: Daily briefing — `daily_briefing` tool + `python -m muse_top briefing` + `/briefing` CLI command summarises overdue/due-today/done-today tasks, coming-up tasks, remembered facts, recent conversation and drafts waiting for review. Read-only — runs nothing, sends nothing.
 
 ## Milestone 3 — Hardening
-- [ ] Approval gate: tools marked "needs approval" ask before running.
+- [x] 2026-12-01 — Day 12: Approval gate — tools marked "needs approval" ask before running.
 - [ ] Logging: every tool call logged to `~/.muse-top/calls.log`.
 - [ ] Config file support (`~/.muse-top/config.json`) alongside env vars.
 - [ ] Packaging: `pip install -e .` via pyproject.toml.
