@@ -19,6 +19,6 @@ One item per day, in order. Small, focused, working. Mark each done with its dat
 
 ## Milestone 3 — Hardening
 - [x] 2026-12-01 — Day 12: Approval gate — tools marked "needs approval" ask before running.
-- [ ] Logging: every tool call logged to `~/.muse-top/calls.log`.
+- [x] 2026-12-02 — Day 13: Tool-call logging — every tool call logged to `~/.muse-top/calls.log` (new `muse_top/call_log.py`: one JSON object per line — timestamp, tool, args, outcome ok/error/denied/unknown_tool, truncated result, duration_ms; registry logs every path incl. denied/unknown/error; logging never raises; 1 MiB rotation keeps one `calls.log.1` backup; `Config.calls_log_path` via `MUSE_TOP_CALLS_LOG_PATH`; `CallLog.recent(n)` reads the last n entries).
 - [ ] Config file support (`~/.muse-top/config.json`) alongside env vars.
 - [ ] Packaging: `pip install -e .` via pyproject.toml.

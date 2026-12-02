@@ -34,6 +34,9 @@ class Config:
     schedule_path: Path = field(
         default_factory=lambda: Path.home() / ".muse-top" / "schedule.json"
     )
+    calls_log_path: Path = field(
+        default_factory=lambda: Path.home() / ".muse-top" / "calls.log"
+    )
     lead_max_rows: int = 500
     sender_name: str = "Nasir Naseer"
     sender_whatsapp: str = "923339845505"
@@ -70,6 +73,10 @@ class Config:
             schedule_path=Path(
                 os.environ.get("MUSE_TOP_SCHEDULE_PATH")
                 or (data_dir / "schedule.json")
+            ),
+            calls_log_path=Path(
+                os.environ.get("MUSE_TOP_CALLS_LOG_PATH")
+                or (data_dir / "calls.log")
             ),
             lead_max_rows=int(os.environ.get("MUSE_TOP_LEAD_MAX_ROWS", "500")),
             sender_name=os.environ.get("MUSE_TOP_SENDER_NAME", "Nasir Naseer").strip()

@@ -123,6 +123,20 @@ Live smoke test: gated `write_file` blocked with no approver (no file
 created), ran with the auto-approver, and was denied by a console
 `n` answer.
 
+Day 13 (2026-12-02): tool-call logging — every tool call the
+registry runs is appended as one JSON object per line to
+`~/.muse-top/calls.log` (tune with `MUSE_TOP_CALLS_LOG_PATH`):
+timestamp, tool name, arguments, outcome (`ok` / `error` /
+`denied` / `unknown_tool`), truncated result, and duration in ms.
+Denied, unknown and errored calls are logged too, so the log shows
+what the agent tried, not just what succeeded. Logging never raises
+and never breaks a tool call; long argument values and results are
+truncated, and the log rotates at 1 MiB keeping one `calls.log.1`
+backup. `CallLog.recent(n)` reads the last n entries back. Live
+smoke test: 5 calls logged — `get_current_time` ok,
+`remember_fact` ok, unknown tool, `recall_fact` ok, gated
+`write_file` denied with no approver.
+
 ## Quick start
 
 ```bash
@@ -167,6 +181,14 @@ you ──▶ CLI (muse_top/cli.py) ──▶ Agent (muse_top/agent.py)
   runs. With no approver a gated tool is denied and never runs; a
   failing approver denies too. Draft tools stay ungated — they only
   create reviewable drafts and never send or post.
+- **Tool-call log** (`muse_top/call_log.py`): every tool call the
+  registry runs is appended as one JSON object per line to
+  `~/.muse-top/calls.log` (tune with `MUSE_TOP_CALLS_LOG_PATH`) —
+  timestamp, tool, arguments, outcome (`ok` / `error` / `denied` /
+  `unknown_tool`), truncated result, duration in ms. Logging never
+  raises and never breaks a tool call; the log rotates at 1 MiB
+  keeping one `calls.log.1` backup; `CallLog.recent(n)` reads the
+  last n entries back.
 - **Web fetch** (`muse_top/web.py`): `web_fetch` downloads a page and
   returns its title + readable text — http(s) only, 15s timeout, 512 KB
   cap (tune with `MUSE_TOP_WEB_TIMEOUT` / `MUSE_TOP_WEB_MAX_BYTES`).

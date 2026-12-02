@@ -16,6 +16,7 @@ from typing import Callable
 
 from .approval import Approver
 from .briefing import build_briefing
+from .call_log import CallLog, elapsed_ms, timed
 from .email_draft import create_draft, list_drafts
 from .files import read_file, write_file
 from .history import History
@@ -38,15 +39,24 @@ class Tool:
 
 
 class ToolRegistry:
-    def __init__(self, approver: Approver | None = None) -> None:
+    def __init__(
+        self, approver: Approver | None = None, logger: CallLog | None = None
+    ) -> None:
         self._tools: dict[str, Tool] = {}
         # None = deny every gated call (safe default). Set one with
         # set_approver() or pass it to build_default_registry().
         self._approver = approver
+        # None = no logging. Set one with set_logger() or pass it to
+        # build_default_registry().
+        self._logger = logger
 
     def set_approver(self, approver: Approver | None) -> None:
         """Set (or clear, with None) the approver for gated tools."""
         self._approver = approver
+
+    def set_logger(self, logger: CallLog | None) -> None:
+        """Set (or clear, with None) the tool-call log."""
+        self._logger = logger
 
     def tool(self, name: str, description: str, needs_approval: bool = False):
         """Decorator to register a function as a tool."""
@@ -104,30 +114,54 @@ class ToolRegistry:
         except Exception:  # noqa: BLE001 — a broken approver must never let a gated tool through
             return False
 
+    def _log(self, name: str, args: dict, outcome: str, result: str, started: float) -> None:
+        """Record one call in the log. A broken log never breaks the call."""
+        if self._logger is None:
+            return
+        try:
+            self._logger.log(name, args, outcome, result, elapsed_ms(started))
+        except Exception:  # noqa: BLE001 — logging must never raise
+            pass
+
     def call(self, name: str, args: dict | None = None) -> str:
         """Execute a tool by name. Unknown tools and errors return text, never raise.
 
         A tool marked needs_approval only runs when the approver says
         yes; otherwise it returns a "needs approval" message and the
         tool function is never called.
+
+        Every call — run, denied, unknown or errored — is logged when
+        a logger is set (see muse_top/call_log.py).
         """
+        started = timed()
         tool = self._tools.get(name)
         if tool is None:
-            return f"Error: no tool named '{name}'."
+            result = f"Error: no tool named '{name}'."
+            self._log(name, args or {}, "unknown_tool", result, started)
+            return result
         args = args or {}
         if tool.needs_approval and not self._is_approved(name, args):
-            return f"Tool '{name}' needs approval — not run."
+            result = f"Tool '{name}' needs approval — not run."
+            self._log(name, args, "denied", result, started)
+            return result
         try:
             result = tool.func(**args)
         except TypeError as exc:
-            return f"Error calling '{name}': bad arguments ({exc})."
+            result = f"Error calling '{name}': bad arguments ({exc})."
+            self._log(name, args, "error", result, started)
+            return result
         except Exception as exc:  # noqa: BLE001 — tools must never crash the agent
-            return f"Error calling '{name}': {exc}."
-        return str(result)
+            result = f"Error calling '{name}': {exc}."
+            self._log(name, args, "error", result, started)
+            return result
+        result = str(result)
+        self._log(name, args, "ok", result, started)
+        return result
 
 
 def build_default_registry(
-    memory, config=None, history=None, approver: Approver | None = None
+    memory, config=None, history=None, approver: Approver | None = None,
+    logger: CallLog | None = None,
 ) -> ToolRegistry:
     """Registry with the Day-1 built-in tools.
 
@@ -138,8 +172,16 @@ def build_default_registry(
     only create reviewable drafts and never send or post anything.
     With no approver, a gated tool is denied (safe default); pass an
     approver (or ``auto_approver``) to allow them.
+
+    Every call is logged to the tool-call log (``config.calls_log_path``,
+    ``~/.muse-top/calls.log`` by default, ``MUSE_TOP_CALLS_LOG_PATH`` to
+    move it) unless an explicit ``logger`` is passed. With no config
+    and no explicit logger, logging is off — that is the tests' path,
+    so test calls never land in the real log.
     """
-    registry = ToolRegistry(approver=approver)
+    if logger is None and config is not None:
+        logger = CallLog(config.calls_log_path)
+    registry = ToolRegistry(approver=approver, logger=logger)
 
     @registry.tool("get_current_time", "Returns the current date and time.")
     def _get_current_time() -> str:
